@@ -835,27 +835,33 @@ talosctl logs kubelet --nodes 10.5.0.3   # service logs through the API
 
 ### 1. `make up` — Automated Cluster Deployment
 
-> 📷 *Add screenshot*
+<img width="1002" height="640" alt="01-make-up-health-checks3" src="https://github.com/user-attachments/assets/8945667f-adc5-48f4-94aa-66359bf1cb7f" />
+
 
 ### 2. `kubectl get nodes -o wide` — 3 Ready Nodes
 
-> 📷 *Add screenshot*
+<img width="1344" height="840" alt="02-make-up-cluster-created" src="https://github.com/user-attachments/assets/9b4d2d89-a34b-44b5-b8e4-660ebd790cd2" />
+
 
 ### 3. `talosctl dashboard` — API-Managed Nodes, No SSH
 
-> 📷 *Add screenshot*
+<img width="1344" height="840" alt="09-talosctl-dashboard" src="https://github.com/user-attachments/assets/8f2b1232-b25b-4111-afff-67f80ea5eee4" />
+
 
 ### 4. `make verify` — All Checks Passed
 
-> 📷 *Add screenshot*
+<img width="1344" height="840" alt="06-make-verify" src="https://github.com/user-attachments/assets/0bad00de-f161-4cba-992f-d658ff40f58f" />
+
 
 ### 5. GitHub Actions — Deploy → Verify → Destroy
 
-> 📷 *Add screenshot*
+<img width="1344" height="840" alt="07-github-actions" src="https://github.com/user-attachments/assets/b373c0f4-da23-493d-945b-56844dc5e7f2" />
+
 
 ### 6. `make down` — Clean Teardown
 
-> 📷 *Add screenshot*
+<img width="1344" height="840" alt="08-make-down-clean" src="https://github.com/user-attachments/assets/53f554f3-d89f-4dc2-b173-7561fb5811fc" />
+
 
 ---
 
