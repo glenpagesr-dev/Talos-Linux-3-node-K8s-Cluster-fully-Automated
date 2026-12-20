@@ -15,9 +15,11 @@ elif [[ -d "${STATE_DIR}" ]]; then
   fail "Found leftover state from a failed create in ${STATE_DIR} - run 'make down' first"
 else
   log "Creating Talos cluster '${CLUSTER_NAME}' (1 control plane + ${WORKERS} workers)"
+  # --mount: nodes use config/resolv.conf instead of Docker's embedded DNS
   talosctl cluster create docker \
     --name "${CLUSTER_NAME}" \
     --workers "${WORKERS}" \
+    --mount "type=bind,source=${ROOT_DIR}/config/resolv.conf,target=/etc/resolv.conf,readonly" \
     --config-patch-controlplanes "@${ROOT_DIR}/patches/controlplane-labels.yaml" \
     --config-patch-workers "@${ROOT_DIR}/patches/worker-labels.yaml" \
     --talosconfig-destination "${TALOSCONFIG}"
