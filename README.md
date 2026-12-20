@@ -123,6 +123,8 @@ Talos-Linux-3-node-K8-s-Cluster-fully-Automated/
 ├── .github/
 │   └── workflows/
 │       └── talos-cluster.yml        # CI: deploy → verify → destroy on every push
+├── config/
+│   └── resolv.conf                  # DNS servers mounted into every Talos node
 ├── manifests/
 │   └── demo-app.yaml                # Namespace, ConfigMap, Deployment, Service
 ├── patches/
@@ -314,12 +316,15 @@ talosctl validate --config /tmp/talos-check/worker.yaml --mode container
 talosctl cluster create docker \
   --name "${CLUSTER_NAME}" \
   --workers "${WORKERS}" \
+  --mount "type=bind,source=${ROOT_DIR}/config/resolv.conf,target=/etc/resolv.conf,readonly" \
   --config-patch-controlplanes "@patches/controlplane-labels.yaml" \
   --config-patch-workers "@patches/worker-labels.yaml" \
   --talosconfig-destination "${TALOSCONFIG}"
 ```
 
 If the cluster already exists, this step is skipped. That makes the whole script **idempotent**. If an earlier create failed halfway, the script stops and asks you to run `make down` first, because `talosctl` refuses to reuse a leftover state directory.
+
+> **Why `--mount` for DNS?** When Talos runs inside Docker, it keeps the container's `/etc/resolv.conf`, which points at Docker's embedded DNS server (`127.0.0.11`). A Talos `ResolverConfig` patch changes what `talosctl get resolvers` shows, but image pulls still go through `127.0.0.11`. On the Ubuntu VM in VMware Fusion, those lookups failed while the nodes booted, so the etcd and kubelet images could not be pulled and `make up` timed out waiting for etcd. Mounting [`config/resolv.conf`](config/resolv.conf) as each node's `/etc/resolv.conf` makes the nodes query `8.8.8.8` and `1.1.1.1` directly. To use other DNS servers, edit that file.
 
 ### `scripts/deploy.sh`
 
@@ -341,9 +346,11 @@ elif [[ -d "${STATE_DIR}" ]]; then
   fail "Found leftover state from a failed create in ${STATE_DIR} - run 'make down' first"
 else
   log "Creating Talos cluster '${CLUSTER_NAME}' (1 control plane + ${WORKERS} workers)"
+  # --mount: nodes use config/resolv.conf instead of Docker's embedded DNS
   talosctl cluster create docker \
     --name "${CLUSTER_NAME}" \
     --workers "${WORKERS}" \
+    --mount "type=bind,source=${ROOT_DIR}/config/resolv.conf,target=/etc/resolv.conf,readonly" \
     --config-patch-controlplanes "@${ROOT_DIR}/patches/controlplane-labels.yaml" \
     --config-patch-workers "@${ROOT_DIR}/patches/worker-labels.yaml" \
     --talosconfig-destination "${TALOSCONFIG}"
@@ -818,6 +825,7 @@ talosctl logs kubelet --nodes 10.5.0.3   # service logs through the API
 | Script thought a missing cluster existed | `talosctl cluster show` exits `0` even when the cluster does not exist | Check that a control plane IP is listed instead of checking the exit code |
 | `state directory ... already exists` after a failed `make up` | A failed create leaves a state directory and Docker network without a `state.yaml`, so `talosctl cluster destroy` cannot remove them | `make down` removes the leftover containers, network, and state directory by their `talos.cluster.name` label |
 | `curl http://web/` sometimes times out, but each pod answers on its own IP | The host kernel's `br_netfilter` module is not loaded, so a reply from a pod on the same node skips Service NAT (see the [Talos Docker docs](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/local-platforms/docker)) | `sudo modprobe br_netfilter` on the host; `preflight.sh` checks for it |
+| `make up` times out waiting for etcd; `talosctl services` shows etcd and kubelet `Failed` with `lookup registry.k8s.io on 127.0.0.11:53: no such host` | In Docker, Talos keeps Docker's `/etc/resolv.conf` (embedded DNS at `127.0.0.11`) and ignores `ResolverConfig` for image pulls. On the VMware Fusion VM those lookups failed during boot | `deploy.sh` mounts `config/resolv.conf` (8.8.8.8, 1.1.1.1) into every node with `talosctl cluster create docker --mount` |
 | `node-role.kubernetes.io/worker` label rejected in the patch | Kubernetes NodeRestriction blocks kubelets from self-assigning role labels | Use a custom `tier` label in Talos; apply the role label with `kubectl` |
 | `Cannot connect to the Docker daemon` on macOS | Docker Desktop socket path | `sudo ln -s "$HOME/.docker/run/docker.sock" /var/run/docker.sock` |
 
