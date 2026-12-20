@@ -13,7 +13,7 @@
 
 ## 📺 WATCH ME BUILD THE PROJECT HERE
 
-> 🔗 **[Project walkthrough video](ADD-YOUR-LOOM-LINK-HERE)**
+> 🔗 **[Project walkthrough video](https://www.loom.com/share/b98b3125f70f4460b5818b573f38fcfa)**
 
 In this video, I deploy a 3-node Kubernetes cluster on Talos Linux. The entire deployment runs with one command.
 
